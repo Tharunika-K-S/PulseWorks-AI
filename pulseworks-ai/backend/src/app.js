@@ -1,6 +1,8 @@
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
+const authRoutes = require("./routes/authRoutes");
 const rateLimit = require("express-rate-limit");
 const taskRoutes = require("./routes/taskRoutes");
 const userRoutes = require("./routes/userRoutes");
@@ -29,6 +31,7 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));
+app.use(cookieParser());
 app.use(sanitizeBody);
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -40,6 +43,7 @@ app.use(rateLimit({
 app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "PulseWorks API is running" });
 });
+app.use("/api/auth", authRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/users", userRoutes);
 

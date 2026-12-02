@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 
 const userSchema = new mongoose.Schema(
   {
@@ -18,6 +19,12 @@ const userSchema = new mongoose.Schema(
       maxlength: 254,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email address"]
     },
+    password: {
+      type: String,
+      required: [true, "Password is required"],
+      minlength: [8, "Password must be at least 8 characters"],
+      select: false
+    },
     role: {
       type: String,
       enum: ["member", "admin"],
@@ -28,6 +35,14 @@ const userSchema = new mongoose.Schema(
   { timestamps: true, versionKey: false, strict: "throw" }
 );
 
-userSchema.index({ email: 1 }, { unique: true });
+// Hash the password whenever it is created or changed.
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
+  this.password = await bcrypt.hash(this.password, 12);
+});
+
+userSchema.methods.comparePassword = function (enteredPassword) {
+  return bcrypt.compare(enteredPassword, this.password);
+};
 
 module.exports = mongoose.model("User", userSchema);

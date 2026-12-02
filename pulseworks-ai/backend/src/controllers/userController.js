@@ -1,30 +1,36 @@
 const User = require("../models/User");
 const asyncHandler = require("../utils/asyncHandler");
 
-const allowedFields = ["name", "email", "role", "isActive"];
-const pickUserFields = (body) =>
-  Object.fromEntries(Object.entries(body).filter(([key]) => allowedFields.includes(key)));
-
-exports.createUser = asyncHandler(async (req, res) => {
-  const user = await User.create(pickUserFields(req.body || {}));
-  res.status(201).json({ success: true, message: "User created", data: user });
-});
+function publicUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isActive: user.isActive,
+    createdAt: user.createdAt
+  };
+}
 
 exports.getUsers = asyncHandler(async (req, res) => {
   const users = await User.find().sort({ createdAt: -1 }).limit(100);
-  res.json({ success: true, count: users.length, data: users });
+  res.json({ success: true, count: users.length, data: users.map(publicUser) });
 });
 
 exports.getUserById = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
   if (!user) return res.status(404).json({ success: false, message: "User not found" });
-  res.json({ success: true, data: user });
+  res.json({ success: true, data: publicUser(user) });
 });
 
 exports.updateUser = asyncHandler(async (req, res) => {
-  const data = pickUserFields(req.body || {});
+  const allowed = ["name", "email", "role", "isActive"];
+  const data = Object.fromEntries(Object.entries(req.body || {}).filter(([key]) => allowed.includes(key)));
   if (!Object.keys(data).length) {
-    return res.status(400).json({ success: false, message: "Provide at least one valid user field" });
+    return res.status(400).json({ success: false, message: "Provide name, email, role or isActive" });
+  }
+  if (data.role && !["admin", "member"].includes(data.role)) {
+    return res.status(400).json({ success: false, message: "Role must be admin or member" });
   }
 
   const user = await User.findByIdAndUpdate(req.params.id, data, {
@@ -33,10 +39,13 @@ exports.updateUser = asyncHandler(async (req, res) => {
     context: "query"
   });
   if (!user) return res.status(404).json({ success: false, message: "User not found" });
-  res.json({ success: true, message: "User updated", data: user });
+  res.json({ success: true, message: "User updated", data: publicUser(user) });
 });
 
 exports.deleteUser = asyncHandler(async (req, res) => {
+  if (req.params.id === req.user.id) {
+    return res.status(400).json({ success: false, message: "You cannot delete your own admin account" });
+  }
   const user = await User.findByIdAndDelete(req.params.id);
   if (!user) return res.status(404).json({ success: false, message: "User not found" });
   res.json({ success: true, message: "User deleted", data: { id: user._id } });

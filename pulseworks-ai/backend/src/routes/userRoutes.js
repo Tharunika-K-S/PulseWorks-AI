@@ -1,16 +1,16 @@
 const express = require("express");
 const controller = require("../controllers/userController");
+const { protect } = require("../middleware/authMiddleware");
+const { allowRoles } = require("../middleware/authorize");
 
 const router = express.Router();
 
-router.route("/")
-  .get(controller.getUsers)
-  .post(controller.createUser);
-
-router.route("/:id")
-  .get(controller.getUserById)
-  .patch(controller.updateUser)
-  .put(controller.updateUser)
-  .delete(controller.deleteUser);
+// User administration is restricted to authenticated admins.
+router.use(protect, allowRoles("admin"));
+router.get("/", controller.getUsers);
+router.get("/:id", controller.getUserById);
+router.patch("/:id", controller.updateUser);
+router.put("/:id", controller.updateUser);
+router.delete("/:id", controller.deleteUser);
 
 module.exports = router;
