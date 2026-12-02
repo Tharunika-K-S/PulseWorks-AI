@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Task = require("../models/Task");
 const asyncHandler = require("../utils/asyncHandler");
+const uploadToCloudinary = require("../utils/uploadToCloudinary");
 
 const allowedFields = ["title", "description", "status", "priority", "dueDate", "owner"];
 const pickTaskFields = (body) =>
@@ -8,6 +9,9 @@ const pickTaskFields = (body) =>
 
 exports.createTask = asyncHandler(async (req, res) => {
   const data = pickTaskFields(req.body || {});
+  if (req.file) {
+    data.attachmentUrl = await uploadToCloudinary(req.file.buffer);
+  }
   const task = await Task.create(data);
   res.status(201).json({ success: true, message: "Task created", data: task });
 });
@@ -46,8 +50,11 @@ exports.getTaskById = asyncHandler(async (req, res) => {
 
 exports.updateTask = asyncHandler(async (req, res) => {
   const data = pickTaskFields(req.body || {});
+  if (req.file) {
+    data.attachmentUrl = await uploadToCloudinary(req.file.buffer);
+  }
   if (!Object.keys(data).length) {
-    return res.status(400).json({ success: false, message: "Provide at least one valid task field" });
+    return res.status(400).json({ success: false, message: "Provide at least one valid task field or an attachment" });
   }
 
   const task = await Task.findByIdAndUpdate(req.params.id, data, {

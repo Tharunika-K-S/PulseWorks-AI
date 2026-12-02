@@ -1,11 +1,12 @@
 const express = require("express");
 const controller = require("../controllers/taskController");
+const upload = require("../middleware/upload");
 
 const router = express.Router();
 
 router.route("/")
   .get(controller.getTasks)
-  .post(controller.createTask);
+  .post(upload.single("attachment"), controller.createTask);
 
 router.route("/:id")
   .get(controller.getTaskById)

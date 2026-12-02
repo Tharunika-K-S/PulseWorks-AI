@@ -27,6 +27,14 @@ const taskSchema = new mongoose.Schema(
       default: "Medium"
     },
     dueDate: { type: Date, default: null },
+    attachmentUrl: {
+      type: String,
+      default: null,
+      validate: {
+        validator: (value) => value === null || /^https:\/\//i.test(value),
+        message: "Attachment URL must use HTTPS"
+      }
+    },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

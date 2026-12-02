@@ -2,7 +2,12 @@ function errorHandler(err, req, res, next) {
   let status = err.statusCode || err.status || 500;
   let message = err.message || "Internal server error";
 
-  if (err.name === "ValidationError") {
+  if (err.name === "MulterError") {
+    status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+    message = err.code === "LIMIT_FILE_SIZE"
+      ? "Image must be 5 MB or smaller"
+      : err.message;
+  } else if (err.name === "ValidationError") {
     status = 400;
     message = Object.values(err.errors).map((item) => item.message).join(", ");
   } else if (err.name === "CastError") {
