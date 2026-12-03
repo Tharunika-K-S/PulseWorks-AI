@@ -27,6 +27,15 @@ const taskSchema = new mongoose.Schema(
       default: "Medium"
     },
     dueDate: { type: Date, default: null },
+    aiSummary: {
+      type: String,
+      default: null,
+      maxlength: [1200, "AI summary cannot exceed 1200 characters"]
+    },
+    aiSummaryUpdatedAt: {
+      type: Date,
+      default: null
+    },
     attachmentUrl: {
       type: String,
       default: null,
